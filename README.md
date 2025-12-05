@@ -1,6 +1,6 @@
 # SCPA CUDA with Rust
 
-
+TODO write a proper readme
 
 ## Getting started
 
