@@ -1,6 +1,0 @@
-cargo::rustc-check-cfg=cfg(conditional_node)
-cargo::rustc-cfg=conditional_node
-cargo::rustc-check-cfg=cfg(cuMemAdvise_v2)
-cargo::rustc-check-cfg=cfg(cuMemPrefetchAsync_v2)
-cargo::rustc-check-cfg=cfg(cuGraphGetEdges_v2)
-cargo::rustc-check-cfg=cfg(cuCtxCreate_v4)
