@@ -32,11 +32,13 @@ pub unsafe fn gemm_naive(
     alpha: f32,
     beta: f32,
 ) {
+    // Each thread computes one element C
     let row = (thread::block_dim_x() * thread::block_idx_x() + thread::thread_idx_x()) as usize;
     let col = (thread::block_dim_y() * thread::block_idx_y() + thread::thread_idx_y()) as usize;
 
     if row < m && col < n {
         let mut sum = 0.0f32;
+        // Dot product of row from A with column from B
         for i in 0..k {
             sum += mat_a[row * k + i] * mat_b[i * n + col];
         }

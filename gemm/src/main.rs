@@ -6,6 +6,9 @@
 use std::cell;
 use std::error::Error;
 
+use std::fs::File;// added I/O
+use std::io::Write;
+
 use cust::event;
 use cust::launch;
 use cust::memory;
@@ -20,7 +23,7 @@ use ndarray_rand::rand_distr::Uniform;
 
 const EPS: f32 = 0.01;
 const NUM_WARMUPS: usize = 2;
-const NUM_RUNS: usize = 10;
+const NUM_RUNS: usize = 20;
 const MAT_SIZES: [usize; 8] = [32, 64, 128, 256, 512, 1024, 2048, 4096];
 static PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/kernels.ptx"));
 
@@ -51,10 +54,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     // GPU calls.
     let stream = stream::Stream::new(stream::StreamFlags::NON_BLOCKING, None)?;
 
-    run_cublas(&stream)?;
-    run_gemm_kernel(&stream, &module, &gemm_naive, "gemm_naive")?;
-    run_gemm_kernel(&stream, &module, &gemm_tiled, "gemm_tiled")?;
+    // Create CSV file
+    let mut file = File::create("results/gemm_results.csv")?;
+    writeln!(file, "Method,Size,Time_ms")?;
 
+    run_cublas(&stream, &mut file)?;
+    run_gemm_kernel(&stream, &module, &gemm_naive, "gemm_naive", &mut file)?;
+    run_gemm_kernel(&stream, &module, &gemm_tiled, "gemm_tiled", &mut file)?;
+
+    println!("Results saved to gemm_results.csv");
     Ok(())
 }
 
@@ -64,7 +72,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 /// * `stream` - CUDA stream to use for kernel launches and memory operations.
 ///
 /// This function benchmarks cuBLAS GEMM and checks the result for small matrices.
-fn run_cublas(stream: &stream::Stream) -> Result<(), Box<dyn Error>> {
+fn run_cublas(stream: &stream::Stream, file: &mut File) -> Result<(), Box<dyn Error>> {
     // Make a cuBLAS context which manages the cuBLAS internal GPU memory allocations.
     let mut cublas_ctx = blastoff::CublasContext::new()?;
 
@@ -171,6 +179,7 @@ fn run_cublas(stream: &stream::Stream) -> Result<(), Box<dyn Error>> {
         mat_c_gpu.copy_to(&mut mat_c_actual.as_slice_mut().unwrap())?;
         let duration = end.elapsed_time_f32(&beg)? / (NUM_RUNS as f32);
         println!("cuBLAS {sz}x{sz}: {duration:.4}ms");
+        writeln!(file, "cuBLAS,{sz},{duration:.4}")?;
         if sz < 1024 {
             assert_gemm_eq(&mat_a, &mat_b, &mat_c, alpha, beta, &mat_c_actual);
         }
@@ -189,10 +198,11 @@ fn run_cublas(stream: &stream::Stream) -> Result<(), Box<dyn Error>> {
 ///
 /// This function benchmarks the provided GEMM kernel and checks the result for small matrices.
 fn run_gemm_kernel(
-    stream: &stream::Stream,
+    stream: &stream::Stream, 
     module: &module::Module,
     gemm_fn: &GemmFn,
     kernel_name: &str,
+    file: &mut File,
 ) -> Result<(), Box<dyn Error>> {
     // Sanity check.
     {
@@ -280,6 +290,7 @@ fn run_gemm_kernel(
         mat_c_gpu.copy_to(&mut mat_c_actual.as_slice_mut().unwrap())?;
         let duration = end.elapsed_time_f32(&beg)? / (NUM_RUNS as f32);
         println!("{kernel_name} {sz}x{sz}: {duration:.4}ms");
+        writeln!(file, "{kernel_name},{sz},{duration:.4}")?;
         if sz < 1024 {
             assert_gemm_eq(&mat_a, &mat_b, &mat_c, alpha, beta, &mat_c_actual);
         }
@@ -365,6 +376,7 @@ pub fn gemm_naive(
     // This will try to maximize how much of the GPU is used by finding the best launch configuration for the
     // current CUDA device/architecture.
     let (_, block_size) = kernel.suggested_launch_configuration(0, 0.into())?;
+    
     let block_size = block_size as usize;
     let (block_size_x, block_size_y) = if block_size > m * n {
         (block_size.div_ceil(m) as u32, m as u32)
