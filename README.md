@@ -2,6 +2,24 @@
 
 TODO write a proper readme
 
+## Results of GEMM 
+(Will be edited on improvement)
+
+
+| Matrix Size | cuBLAS (ms) | gemm_naive (ms) | gemm_tiled (ms) |
+| ----------- | ----------: | --------------: | --------------: |
+| 32×32        | 0.0532 | 0.0654 | 0.0504 |
+| 64×64        | 0.0491 | 0.0623 | 0.0630 |
+| 128×128      | 0.0997 | 0.0917 | 0.0663 |
+| 256×256      | 0.0550 | 0.1915 | 0.0923 |
+| 512×512      | 0.0787 | 0.6255 | 0.3225 |
+| 1024×1024    | 0.2443 | 5.9954 | 2.6239 |
+| 2048×2048    | 1.5254 | 46.4269 | 22.9055 |
+| 4096×4096    | 11.6251 | 374.4440 | 190.7593 |
+| 8192×8192    | 70.6638 | 2938.9790 | 1538.7810 |
+
+
+
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
