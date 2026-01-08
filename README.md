@@ -1,62 +1,40 @@
 # SCPA CUDA with Rust
 
-TODO write a proper readme
+This project was done as part of the "Scalable Computing Systems and Applications in AI, Big Data and HPC" seminar at the University of Göttingen for the winter semester 2025(WiSe2526). The project is about the development of HPC applications using the programming language Rust with a focus on CUDA(Compute Unified Device Architecture) by NVIDIA. During this project we will look at different applications that can be done with Rust, evaluate their performance and try to answer if there is any reason to use it over more established languages like C, C++ or Fortran.
 
-## Getting started
+We will be using a GPU programming framework that is still in early development called [Rust-CUDA](https://github.com/Rust-GPU/Rust-CUDA). This framework allows us to execute CUDA kernel code in Rust and compiles that to PTX code as well as the use of existing CUDA libraries.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## more on CUDA in Rust
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+TODO
 
-## Add your files
+## General Matrix Multiplication (GEMM)
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Found in the folder "gemm" is a project that implements multiple GEMM algorithms and benchmarks them against NVIDIA's cuBLAS library.
 
-```
-cd existing_repo
-git remote add origin https://gitlab.gwdg.de/hoangnam.nguyen01/scpa-cuda-with-rust.git
-git branch -M main
-git push -uf origin main
-```
+**Implementations**
 
-## Integrate with your tools
+- Naive GEMM: Each thread computes one output element 
+- Tiled GEMM: Uses shared memory tiling for better performance (currently 16x16)
+- cuBLAS: NVIDIA's optimized library
 
-- [ ] [Set up project integrations](https://gitlab.gwdg.de/hoangnam.nguyen01/scpa-cuda-with-rust/-/settings/integrations)
 
-## Collaborate with your team
+### Results of GEMM 
+(Will be updated on improvement)
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
 
-## Test and Deploy
+| Matrix Size | cuBLAS (ms) | gemm_naive (ms) | gemm_tiled (ms) |
+| ----------- | ----------: | --------------: | --------------: |
+| 32×32        | 0.0532 | 0.0654 | 0.0504 |
+| 64×64        | 0.0491 | 0.0623 | 0.0630 |
+| 128×128      | 0.0997 | 0.0917 | 0.0663 |
+| 256×256      | 0.0550 | 0.1915 | 0.0923 |
+| 512×512      | 0.0787 | 0.6255 | 0.3225 |
+| 1024×1024    | 0.2443 | 5.9954 | 2.6239 |
+| 2048×2048    | 1.5254 | 46.4269 | 22.9055 |
+| 4096×4096    | 11.6251 | 374.4440 | 190.7593 |
+| 8192×8192    | 70.6638 | 2938.9790 | 1538.7810 |
 
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
 
 ## Badges
 On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
