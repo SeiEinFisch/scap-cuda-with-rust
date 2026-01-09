@@ -15,6 +15,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -qq -y install \
     libtinfo-dev \
     libxml2-dev \
     cmake \
+    wget \
     ninja-build \
     pkg-config \
     python3 \
@@ -65,6 +66,7 @@ RUN apt-get update && \
         build-essential \
         clang \
         curl \
+        wget \
         libssl-dev \
         libtinfo-dev \
         pkg-config \
@@ -81,7 +83,10 @@ RUN apt-get update && \
         gdb \
         git \
         openmpi-bin libopenmpi-dev \
+        cuda-nsight-systems-12-8 \
     && \
+    
+    
     # make gcc-12 the default host compiler so nvcc uses it
     update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-12 20 && \
     update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-12 20 && \
