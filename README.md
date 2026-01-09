@@ -1,4 +1,4 @@
-# SCPA CUDA with Rust
+# SCAP CUDA with Rust
 
 This project was done as part of the "Scalable Computing Systems and Applications in AI, Big Data and HPC" seminar at the University of Göttingen for the winter semester 2025(WiSe2526). The project is about the development of HPC applications using the programming language Rust with a focus on CUDA(Compute Unified Device Architecture) by NVIDIA. During this project we will look at different applications that can be done with Rust, evaluate their performance and try to answer if there is any reason to use it over more established languages like C, C++ or Fortran.
 
@@ -8,9 +8,13 @@ We will be using a GPU programming framework that is still in early development 
 
 TODO
 
-## General Matrix Multiplication (GEMM)
+## Rust implementations
 
-Found in the folder "gemm" is a project that implements multiple GEMM algorithms and benchmarks them against NVIDIA's cuBLAS library.
+Below you find the Rust implementations of algorithms. In the next section you will find the implementations for the c++/cuda written implementations
+
+### General Matrix Multiplication (GEMM)
+
+Found in the folder "GeMM" is a project that implements multiple GEMM algorithms and benchmarks them against NVIDIA's cuBLAS library.
 
 **Implementations**
 
@@ -35,6 +39,9 @@ Found in the folder "gemm" is a project that implements multiple GEMM algorithms
 | 4096×4096    | 11.6251 | 374.4440 | 190.7593 |
 | 8192×8192    | 70.6638 | 2938.9790 | 1538.7810 |
 
+## C++/CUDA implementations
+
+TODO
 
 ## Badges
 On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
