@@ -17,6 +17,7 @@ extern "C" {
 void sq_mat_mul_gpu(float* A, float* B, float* C, int N);
 void sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N);
 void unco_sq_mat_mul_gpu(float* A, float* B, float* C, int N);
+void unco_sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N);
 
 int main(int argc, char const *argv[])
 {
@@ -182,12 +183,49 @@ int main(int argc, char const *argv[])
         cudaFree(d_B_cublas);
         cudaFree(d_C_cublas);
 
-        // Uncoalesced Matrix multiplication on a GPU
-        // float* unco_C_gpu = (float*)malloc((size_t)N * N * sizeof(float));
-        // unsigned long long unco_t1_gpu = myCPUTimer();
-        // unco_sq_mat_mul_gpu(A, B, unco_C_gpu, N);
-        // unsigned long long unco_t2_gpu = myCPUTimer();
-        // printf("Uncoalesced GPU execution time (N: %d): %llu microseconds \n", N, unco_t2_gpu-unco_t1_gpu);
+        // ===== Uncoalesced Matrix multiplication on a GPU =====
+        float* d_A_unco;
+        float* d_B_unco;
+        float* d_C_unco;
+        cudaMalloc((void**) &d_A_unco, N*N*sizeof(float));
+        cudaMalloc((void**) &d_B_unco, N*N*sizeof(float));
+        cudaMalloc((void**) &d_C_unco, N*N*sizeof(float));
+
+        // Copy data to GPU
+        cudaMemcpy(d_A_unco, A, N*N*sizeof(float), cudaMemcpyHostToDevice);
+        cudaMemcpy(d_B_unco, B, N*N*sizeof(float), cudaMemcpyHostToDevice);
+
+        // Warm up
+        for (int run = 0; run < 2; run++) {
+            unco_sq_mat_mul_gpu_kernel_only(d_A_unco, d_B_unco, d_C_unco, N);
+        }
+        cudaDeviceSynchronize();
+
+        // Time the uncoalesced kernel
+        cudaEventCreate(&start);
+        cudaEventCreate(&stop);
+
+        cudaEventRecord(start);
+        for (int run = 0; run < NUM_RUNS; run++) {
+            unco_sq_mat_mul_gpu_kernel_only(d_A_unco, d_B_unco, d_C_unco, N);
+        }
+        cudaEventRecord(stop);
+        cudaEventSynchronize(stop);
+
+        float elapsed_ms_unco = 0.0f;
+        cudaEventElapsedTime(&elapsed_ms_unco, start, stop);
+        elapsed_ms_unco /= NUM_RUNS;
+
+        printf("Uncoalesced GPU execution time (N: %d): %.4f ms\n", N, elapsed_ms_unco);
+        fprintf(csv_file, "gemm_uncoalesced,%d,%.4f\n", N, elapsed_ms_unco);
+
+        cudaEventDestroy(start);
+        cudaEventDestroy(stop);
+
+        // Free uncoalesced GPU memory
+        cudaFree(d_A_unco);
+        cudaFree(d_B_unco);
+        cudaFree(d_C_unco);
 
         // Speedup
         // printf("\n");
@@ -218,7 +256,6 @@ int main(int argc, char const *argv[])
         free(B);
         // free(C_cpu);
         free(C_gpu);
-        // free(unco_C_gpu);
     }
 
     // Cleanup cuBLAS
