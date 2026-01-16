@@ -26,6 +26,14 @@ int main(int argc, char const *argv[])
     cublasHandle_t handle;
     cublasCreate(&handle);
 
+    // Open CSV file for results
+    FILE* csv_file = fopen("../results/cpp_naive_gemm_results.csv", "w");
+    if (!csv_file) {
+        fprintf(stderr, "Failed to open gemm_results.csv for writing\n");
+        return 1;
+    }
+    fprintf(csv_file, "Method,Size,Time_ms\n");
+
     // Loop over different matrix sizes: 32x32, 64x64, ..., 8192x8192
     for (int N = 32; N <= 8192; N *= 2)
     {
@@ -100,6 +108,7 @@ int main(int argc, char const *argv[])
         elapsed_ms /= NUM_RUNS;
 
         printf("Coalesced GPU execution time (N: %d): %.4f ms\n", N, elapsed_ms);
+        fprintf(csv_file, "gemm_naive,%d,%.4f\n", N, elapsed_ms);
 
         cudaEventDestroy(start);
         cudaEventDestroy(stop);
@@ -163,6 +172,7 @@ int main(int argc, char const *argv[])
         elapsed_ms_cublas /= NUM_RUNS;
 
         printf("cuBLAS execution time (N: %d): %.4f ms\n", N, elapsed_ms_cublas);
+        fprintf(csv_file, "cuBLAS,%d,%.4f\n", N, elapsed_ms_cublas);
 
         cudaEventDestroy(start);
         cudaEventDestroy(stop);
@@ -213,6 +223,10 @@ int main(int argc, char const *argv[])
 
     // Cleanup cuBLAS
     cublasDestroy(handle);
+
+    // Close CSV file
+    fclose(csv_file);
+    printf("Results saved to cpp_naive_gemm_results.csv\n");
 
     return 0;
 }
