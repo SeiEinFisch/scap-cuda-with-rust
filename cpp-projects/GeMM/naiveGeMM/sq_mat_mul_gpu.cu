@@ -23,6 +23,16 @@ __global__ void sq_mat_mul_kernel(float* A, float* B, float* C, int N)
     }
 }
 
+// Kernel-only version - assumes memory is already allocated and transferred
+void sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N)
+{
+    // Kernel execution
+    dim3 dim_block(32, 32, 1);
+    dim3 dim_grid(ceil(N/32.0), ceil(N/32.0), 1);
+    sq_mat_mul_kernel<<<dim_grid, dim_block>>>(d_A, d_B, d_C, N);
+}
+
+// Original function for convenience (includes memory management)
 void sq_mat_mul_gpu(float* A, float* B, float* C, int N)
 {
     // Device array pointers
