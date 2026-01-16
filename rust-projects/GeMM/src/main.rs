@@ -24,7 +24,7 @@ use ndarray_rand::rand_distr::Uniform;
 const EPS: f32 = 0.01;
 const NUM_WARMUPS: usize = 2;
 const NUM_RUNS: usize = 20;
-const MAT_SIZES: [usize; 8] = [32, 64, 128, 256, 512, 1024, 2048, 4096];
+const MAT_SIZES: [usize; 9] = [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192];
 static PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/kernels.ptx"));
 
 type GemmFn = dyn Fn(

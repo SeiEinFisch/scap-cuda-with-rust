@@ -83,7 +83,6 @@ RUN apt-get update && \
         gdb \
         git \
         openmpi-bin libopenmpi-dev \
-        cuda-nsight-systems-12-8 \
     && \
     
     
