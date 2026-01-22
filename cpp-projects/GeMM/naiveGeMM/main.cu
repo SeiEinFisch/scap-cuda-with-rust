@@ -36,6 +36,7 @@ int main(int argc, char const *argv[])
     fprintf(csv_file, "Method,Size,Time_ms\n");
 
     // Loop over different matrix sizes: 32x32, 64x64, ..., 8192x8192
+    srand(42); // Seed for reproducibility
     for (int N = 32; N <= 8192; N *= 2)
     {
         // Generate NxN square matrices A and B
