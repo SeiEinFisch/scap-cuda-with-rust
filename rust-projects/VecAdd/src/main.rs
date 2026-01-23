@@ -1,6 +1,7 @@
 use cust::prelude::*;
 use kernels::T;
 use std::error::Error;
+use std::io::Write;
 
 // Embed the PTX code as a static string.
 static PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/kernels.ptx"));
@@ -57,6 +58,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     c_gpu.copy_to(&mut c)?;
 
     println!("c = {:?}", c);
-
+    std::io::stdout().flush().unwrap();
     Ok(())
 }
