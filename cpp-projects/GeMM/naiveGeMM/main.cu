@@ -16,6 +16,7 @@ extern "C" {
 
 void sq_mat_mul_gpu(float* A, float* B, float* C, int N);
 void sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N);
+void sq_mat_mul_gpu_kernel_only_blas(float* d_A, float* d_B, float* d_C, int N, float alpha, float beta);
 void unco_sq_mat_mul_gpu(float* A, float* B, float* C, int N);
 void unco_sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N);
 void tiled_sq_mat_mul_gpu(float* A, float* B, float* C, int N);
@@ -88,6 +89,9 @@ int main(int argc, char const *argv[])
         cudaMemcpy(d_A, A, N*N*sizeof(float), cudaMemcpyHostToDevice);
         cudaMemcpy(d_B, B, N*N*sizeof(float), cudaMemcpyHostToDevice);
 
+        // BLAS coefficients
+        float alpha = 1.0f, beta = 0.0f;
+
         // Create CUDA events for timing
         cudaEvent_t start, stop;
         cudaEventCreate(&start);
@@ -120,6 +124,36 @@ int main(int argc, char const *argv[])
         // Copy results back (for verification if needed)
         cudaMemcpy(C_gpu, d_C, N*N*sizeof(float), cudaMemcpyDeviceToHost);
 
+        // ===== BLAS-style naive benchmark =====
+        // Reuse the same GPU memory
+        // Warm up
+        for (int run = 0; run < 2; run++) {
+            sq_mat_mul_gpu_kernel_only_blas(d_A, d_B, d_C, N, alpha, beta);
+        }
+        cudaDeviceSynchronize();
+
+        // Create CUDA events for timing
+        cudaEventCreate(&start);
+        cudaEventCreate(&stop);
+
+        // Time the BLAS kernel execution
+        cudaEventRecord(start);
+        for (int run = 0; run < NUM_RUNS; run++) {
+            sq_mat_mul_gpu_kernel_only_blas(d_A, d_B, d_C, N, alpha, beta);
+        }
+        cudaEventRecord(stop);
+        cudaEventSynchronize(stop);
+
+        float elapsed_ms_blas = 0.0f;
+        cudaEventElapsedTime(&elapsed_ms_blas, start, stop);
+        elapsed_ms_blas /= NUM_RUNS;
+
+        printf("BLAS naive GPU execution time (N: %d): %.4f ms\n", N, elapsed_ms_blas);
+        fprintf(csv_file, "gemm_naive_blas,%d,%.4f\n", N, elapsed_ms_blas);
+
+        cudaEventDestroy(start);
+        cudaEventDestroy(stop);
+
         // Free GPU memory
         cudaFree(d_A);
         cudaFree(d_B);
@@ -142,7 +176,6 @@ int main(int argc, char const *argv[])
         cudaMemset(d_C_cublas, 0, N*N*sizeof(float));
 
         // Warm up
-        float alpha = 1.0f, beta = 0.0f;
         for (int run = 0; run < 2; run++) {
             cublasSgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N,
                        N, N, N,
@@ -269,6 +302,29 @@ int main(int argc, char const *argv[])
         cudaEventDestroy(start);
         cudaEventDestroy(stop);
 
+        // Verify correctness for smaller matrices
+        if (N < 1024) {
+            float* C_tiled = (float*)malloc((size_t)N * N * sizeof(float));
+            cudaMemcpy(C_tiled, d_C_tiled, N*N*sizeof(float), cudaMemcpyDeviceToHost);
+            
+            printf("Verifying tiled kernel correctness (N: %d)... ", N);
+            bool correct = true;
+            for (int i = 0; i < N && correct; i++) {
+                for (int j = 0; j < N && correct; j++) {
+                    float diff = fabs(C_gpu[i*N+j] - C_tiled[i*N+j]);
+                    if (diff > 0.001f) {
+                        printf("FAILED at [%d,%d]: naive=%.6f, tiled=%.6f, diff=%.6f\n", 
+                               i, j, C_gpu[i*N+j], C_tiled[i*N+j], diff);
+                        correct = false;
+                    }
+                }
+            }
+            if (correct) {
+                printf("PASSED\n");
+            }
+            free(C_tiled);
+        }
+
         // Free tiled GPU memory
         cudaFree(d_A_tiled);
         cudaFree(d_B_tiled);
@@ -284,19 +340,7 @@ int main(int argc, char const *argv[])
         //        N, (double)(unco_t2_gpu-unco_t1_gpu)/(t2_gpu-t1_gpu));
         //printf("\n");
 
-        // Asserting Results
-        /*
-        printf("Asserting Results... \n");
-        for (int i = 0; i < N; i++)
-        {
-            for (int j = 0; j < N; j++)
-            {
-                // assert(fabs(C_cpu[i*N+j] - C_gpu[i*N+j]) < 0.00000001);
-                assert(fabs(C_gpu[i*N+j] - unco_C_gpu[i*N+j]) < 0.00000001);
-            }
-        }
-        printf("Asserting Passed! \n");
-        */
+
 
         // Free memory
         free(A);

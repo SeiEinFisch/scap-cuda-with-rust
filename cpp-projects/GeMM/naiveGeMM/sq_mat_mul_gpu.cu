@@ -23,6 +23,28 @@ __global__ void sq_mat_mul_kernel(float* A, float* B, float* C, int N)
     }
 }
 
+// BLAS-style kernel: C = alpha * (A * B) + beta * C
+__global__ void sq_mat_mul_kernel_blas(float* A, float* B, float* C, int N, float alpha, float beta)
+{
+    // Working on C[i,j]
+    int i = blockDim.y*blockIdx.y + threadIdx.y;
+    int j = blockDim.x*blockIdx.x + threadIdx.x;
+
+    // Parallel mat mul
+    if (i < N && j < N)
+    {
+        // Value at C[i,j]
+        float value = 0;
+        for (int k = 0; k < N; k++)
+        {
+            value += A[i*N+k] * B[k*N+j];
+        }
+
+        // BLAS-style: C = alpha * (A*B) + beta * C
+        C[i*N+j] = alpha * value + beta * C[i*N+j];
+    }
+}
+
 // Kernel-only version - assumes memory is already allocated and transferred
 void sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N)
 {
@@ -30,6 +52,15 @@ void sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N)
     dim3 dim_block(32, 32, 1);
     dim3 dim_grid(ceil(N/32.0), ceil(N/32.0), 1);
     sq_mat_mul_kernel<<<dim_grid, dim_block>>>(d_A, d_B, d_C, N);
+}
+
+// BLAS kernel-only version - assumes memory is already allocated and transferred
+void sq_mat_mul_gpu_kernel_only_blas(float* d_A, float* d_B, float* d_C, int N, float alpha, float beta)
+{
+    // Kernel execution
+    dim3 dim_block(32, 32, 1);
+    dim3 dim_grid(ceil(N/32.0), ceil(N/32.0), 1);
+    sq_mat_mul_kernel_blas<<<dim_grid, dim_block>>>(d_A, d_B, d_C, N, alpha, beta);
 }
 
 // Original function for convenience (includes memory management)
@@ -71,3 +102,4 @@ void sq_mat_mul_gpu(float* A, float* B, float* C, int N)
     cudaFree(d_B);
     cudaFree(d_C);
 }
+

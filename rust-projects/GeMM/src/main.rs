@@ -179,6 +179,7 @@ fn run_cublas(stream: &stream::Stream, file: &mut File) -> Result<(), Box<dyn Er
         let duration = end.elapsed_time_f32(&beg)? / (NUM_RUNS as f32);
         println!("cuBLAS {sz}x{sz}: {duration:.4}ms");
         writeln!(file, "cuBLAS,{sz},{duration:.4}")?;
+        // check for correctness
         if sz < 1024 {
             assert_gemm_eq(&mat_a, &mat_b, &mat_c, alpha, beta, &mat_c_actual);
         }
