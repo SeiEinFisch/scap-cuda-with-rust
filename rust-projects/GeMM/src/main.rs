@@ -169,7 +169,6 @@ fn run_cublas(stream: &stream::Stream, file: &mut File) -> Result<(), Box<dyn Er
                 &mut mat_c_gpu,
                 sz,
             )?;
-            stream.synchronize()?;
         }
         end.record(stream)?;
         beg.synchronize()?;
@@ -280,7 +279,6 @@ fn run_gemm_kernel(
                 alpha,
                 beta,
             )?;
-            stream.synchronize()?;
         }
         end.record(stream)?;
         beg.synchronize()?;
