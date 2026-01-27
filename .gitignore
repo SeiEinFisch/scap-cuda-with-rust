@@ -1,4 +1,9 @@
-**/target/
 **/.vscode
 **/results
+**/cuda-builder
+**/debug
+**/deps
+**/target
+**/vendor
+*.tar.gz"
 .devcontainer
