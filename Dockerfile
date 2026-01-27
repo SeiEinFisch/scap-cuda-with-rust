@@ -96,21 +96,27 @@ COPY --from=llvm-builder /opt/llvm-7 /opt/llvm-7
 RUN ln -s /opt/llvm-7/bin/llvm-config /usr/bin/llvm-config && \
     ln -s /opt/llvm-7/bin/llvm-config /usr/bin/llvm-config-7
 
-# Get Rust (install rustup; toolchain installed from rust-toolchain.toml below)
-RUN curl -sSf -L https://sh.rustup.rs | bash -s -- -y --profile minimal --default-toolchain none
+# Install rustup and nightly toolchain
+RUN curl -sSf -L https://sh.rustup.rs | bash -s -- -y --profile minimal
 ENV PATH="/root/.cargo/bin:${PATH}"
+
+# Install the specific nightly toolchain with all components
+RUN rustup toolchain install nightly-2025-08-04 --component clippy,llvm-tools-preview,rust-src,rustc-dev,rustfmt,rust-analyzer
+
+# Set it as default
+RUN rustup default nightly-2025-08-04
 
 # Setup the workspace
 WORKDIR /data/rust-cuda
-#RUN --mount=type=bind,source=rust-toolchain.toml,target=/data/rust-cuda/rust-toolchain.toml \
-#    rustup show
-# copy file into the image
+
+# Copy the rust-toolchain.toml file
 COPY rust-projects/GeMM/rust-toolchain.toml ./rust-toolchain.toml
-RUN rustup show
+
 # Add nvvm to LD_LIBRARY_PATH.
 ENV LD_LIBRARY_PATH="/usr/local/cuda/nvvm/lib64:${LD_LIBRARY_PATH}"
 ENV LLVM_LINK_STATIC=1
 ENV RUST_LOG=info
+
 # C++
 ENV CC=/usr/bin/gcc
 ENV CXX=/usr/bin/g++
