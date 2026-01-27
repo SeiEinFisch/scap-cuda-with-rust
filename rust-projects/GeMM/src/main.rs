@@ -41,6 +41,10 @@ type GemmFn = dyn Fn(
 ) -> Result<(), Box<dyn Error>>;
 
 fn main() -> Result<(), Box<dyn Error>> {
+    #[cfg(debug_assertions)]
+    {
+        eprintln!("WARNING: Running in DEBUG mode! Use --release flag!");
+    }
     // initialize CUDA, this will pick the first available device and will
     // make a CUDA context from it.
     // We don't need the context for anything but it must be kept alive.
@@ -55,9 +59,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     let stream = stream::Stream::new(stream::StreamFlags::NON_BLOCKING, None)?;
 
     // Create CSV file
-    let mut file = File::create("/workspace/results/rust_gemm_results.csv")?;
+    // for HPC use
+    //let mut file = File::create("/workspace/results/rust_gemm_results.csv")?;
     //for local use
-    //let mut file = File::create("../../results/rust_gemm_results.csv")?;
+    let mut file = File::create("../../results/rust_gemm_results.csv")?;
     writeln!(file, "Method,Size,Time_ms")?;
 
     run_cublas(&stream, &mut file)?;
@@ -376,6 +381,7 @@ pub fn gemm_naive(
     // use the CUDA occupancy API to find an optimal launch configuration for the grid and block size.
     // This will try to maximize how much of the GPU is used by finding the best launch configuration for the
     // current CUDA device/architecture.
+    /*
     let (_, block_size) = kernel.suggested_launch_configuration(0, 0.into())?;
     
     let block_size = block_size as usize;
@@ -388,6 +394,13 @@ pub fn gemm_naive(
         (m as u32).div_ceil(block_size_x),
         (n as u32).div_ceil(block_size_y),
     );
+    */
+    // Use fixed 32x32 blocks like C++ version
+    let block_size_x = 32;
+    let block_size_y = 32;
+    let grid_size_x = (n as u32).div_ceil(block_size_x);
+    let grid_size_y = (m as u32).div_ceil(block_size_y);
+
     unsafe {
         launch!(
             kernel<<<
@@ -397,9 +410,7 @@ pub fn gemm_naive(
                 stream
             >>>(
                 mat_a.as_device_ptr(),
-                mat_a.len(),
                 mat_b.as_device_ptr(),
-                mat_b.len(),
                 mat_c.as_device_ptr(),
                 m,
                 n,
@@ -461,9 +472,7 @@ pub fn gemm_tiled(
                 stream
             >>>(
                 mat_a.as_device_ptr(),
-                mat_a.len(),
                 mat_b.as_device_ptr(),
-                mat_b.len(),
                 mat_c.as_device_ptr(),
                 m,
                 n,

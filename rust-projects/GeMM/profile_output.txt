@@ -1,0 +1,20 @@
+==PROF== Connected to process 15962 (/git_repo/rust-projects/GeMM/target/release/gemm)
+==ERROR== ERR_NVGPUCTRPERM - The user does not have permission to access NVIDIA GPU Performance Counters on the target device 0. For instructions on enabling permissions and to get more information see https://developer.nvidia.com/ERR_NVGPUCTRPERM
+cuBLAS 32x32: 0.5243ms
+cuBLAS 64x64: 0.5030ms
+cuBLAS 128x128: 0.5906ms
+cuBLAS 256x256: 0.4626ms
+cuBLAS 512x512: 0.4557ms
+cuBLAS 1024x1024: 0.5068ms
+cuBLAS 2048x2048: 1.5713ms
+cuBLAS 4096x4096: 12.2743ms
+cuBLAS 8192x8192: 78.4784ms
+gemm_naive 32x32: 0.4601ms
+gemm_naive 64x64: 0.4887ms
+gemm_naive 128x128: 0.4377ms
+gemm_naive 256x256: 0.4285ms
+gemm_naive 512x512: 0.7580ms
+gemm_naive 1024x1024: 7.1948ms
+gemm_naive 2048x2048: 75.5099ms
+gemm_naive 4096x4096: 618.9949ms
+==PROF== Trying to shutdown target application

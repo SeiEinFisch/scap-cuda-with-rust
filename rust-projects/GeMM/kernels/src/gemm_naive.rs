@@ -23,8 +23,8 @@ use cuda_std::thread;
 /// # Thread Mapping
 /// Each thread computes one element of C at (row, col).
 pub unsafe fn gemm_naive(
-    mat_a: &[f32],
-    mat_b: &[f32],
+    mat_a: *const f32,
+    mat_b: *const f32,
     mat_c: *mut f32,
     m: usize,
     n: usize,
@@ -33,16 +33,18 @@ pub unsafe fn gemm_naive(
     beta: f32,
 ) {
     // Each thread computes one element C
-    let row = (thread::block_dim_x() * thread::block_idx_x() + thread::thread_idx_x()) as usize;
-    let col = (thread::block_dim_y() * thread::block_idx_y() + thread::thread_idx_y()) as usize;
+    let col = (thread::block_dim_x() * thread::block_idx_x() + thread::thread_idx_x()) as usize;
+    let row = (thread::block_dim_y() * thread::block_idx_y() + thread::thread_idx_y()) as usize;
 
     if row < m && col < n {
         let mut sum = 0.0f32;
         // Dot product of row from A with column from B
         for i in 0..k {
-            sum += mat_a[row * k + i] * mat_b[i * n + col];
+            let a_val = *mat_a.add(row * k + i);
+            let b_val = *mat_b.add(i * n + col);
+            sum += a_val * b_val;
         }
-        let elem = unsafe { &mut *mat_c.add((row * n + col) as usize) };
+        let elem = mat_c.add(row * n + col);
         *elem = alpha * sum + beta * *elem;
     }
 }

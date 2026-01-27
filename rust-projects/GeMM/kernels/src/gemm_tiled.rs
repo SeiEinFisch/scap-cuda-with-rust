@@ -31,8 +31,8 @@ pub const TILE_SIZE: usize = 16;
 /// # Thread Mapping
 /// Each thread computes one element of the output tile.
 pub unsafe fn gemm_tiled(
-    mat_a: &[f32],
-    mat_b: &[f32],
+    mat_a: *const f32,
+    mat_b: *const f32,
     mat_c: *mut f32,
     m: usize,
     n: usize,
@@ -66,7 +66,7 @@ pub unsafe fn gemm_tiled(
         // Collaborative loading of tiles into shared memory.
         if row < m && (kk + tx) < k {
             unsafe {
-                TILE_A[ty * TILE_SIZE + tx].write(mat_a[row * k + (kk + tx)]);
+                TILE_A[ty * TILE_SIZE + tx].write(*mat_a.add(row * k + (kk + tx)));
             }
         } else {
             unsafe {
@@ -75,7 +75,7 @@ pub unsafe fn gemm_tiled(
         }
         if col < n && (kk + ty) < k {
             unsafe {
-                TILE_B[ty * TILE_SIZE + tx].write(mat_b[(kk + ty) * n + col]);
+                TILE_B[ty * TILE_SIZE + tx].write(*mat_b.add((kk + ty) * n + col));
             }
         } else {
             unsafe {
@@ -95,7 +95,7 @@ pub unsafe fn gemm_tiled(
 
     // Write the result back to mat_c with alpha and beta scaling.
     if row < m && col < n {
-        let c = unsafe { mat_c.add(row * n + col) };
-        unsafe { *c = alpha * sum + beta * *c };
+        let c = mat_c.add(row * n + col);
+        *c = alpha * sum + beta * *c;
     }
 }
