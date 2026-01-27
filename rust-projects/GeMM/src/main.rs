@@ -55,7 +55,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let stream = stream::Stream::new(stream::StreamFlags::NON_BLOCKING, None)?;
 
     // Create CSV file
-    let mut file = File::create("results/rust_gemm_results.csv")?;
+    let mut file = File::create("../../results/rust_gemm_results.csv")?;
     writeln!(file, "Method,Size,Time_ms")?;
 
     run_cublas(&stream, &mut file)?;

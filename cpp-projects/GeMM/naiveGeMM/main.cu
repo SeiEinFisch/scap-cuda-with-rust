@@ -31,7 +31,7 @@ int main(int argc, char const *argv[])
     cublasCreate(&handle);
 
     // Open CSV file for results
-    FILE* csv_file = fopen("../results/cpp_naive_gemm_results.csv", "w");
+    FILE* csv_file = fopen("../../../results/cpp_naive_gemm_results.csv", "w");
     if (!csv_file) {
         fprintf(stderr, "Failed to open gemm_results.csv for writing\n");
         return 1;

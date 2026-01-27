@@ -6,4 +6,5 @@
 **/target
 **/vendor
 *.tar.gz"
+/results/*.csv
 .devcontainer
