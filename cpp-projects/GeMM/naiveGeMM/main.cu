@@ -21,6 +21,7 @@ void unco_sq_mat_mul_gpu(float* A, float* B, float* C, int N);
 void unco_sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N);
 void tiled_sq_mat_mul_gpu(float* A, float* B, float* C, int N);
 void tiled_sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N);
+void tiled_sq_mat_mul_gpu_kernel_only_blas(float* d_A, float* d_B, float* d_C, int N, float alpha, float beta);
 
 int main(int argc, char const *argv[])
 {
@@ -329,6 +330,52 @@ int main(int argc, char const *argv[])
         cudaFree(d_A_tiled);
         cudaFree(d_B_tiled);
         cudaFree(d_C_tiled);
+
+        // ===== BLAS-style tiled benchmark =====
+        // Allocate GPU memory for BLAS-style tiled
+        float* d_A_tiled_blas;
+        float* d_B_tiled_blas;
+        float* d_C_tiled_blas;
+        cudaMalloc((void**) &d_A_tiled_blas, N*N*sizeof(float));
+        cudaMalloc((void**) &d_B_tiled_blas, N*N*sizeof(float));
+        cudaMalloc((void**) &d_C_tiled_blas, N*N*sizeof(float));
+
+        // Copy data to GPU
+        cudaMemcpy(d_A_tiled_blas, A, N*N*sizeof(float), cudaMemcpyHostToDevice);
+        cudaMemcpy(d_B_tiled_blas, B, N*N*sizeof(float), cudaMemcpyHostToDevice);
+
+        // Warm up
+        for (int run = 0; run < 2; run++) {
+            tiled_sq_mat_mul_gpu_kernel_only_blas(d_A_tiled_blas, d_B_tiled_blas, d_C_tiled_blas, N, alpha, beta);
+        }
+        cudaDeviceSynchronize();
+
+        // Create CUDA events for timing
+        cudaEventCreate(&start);
+        cudaEventCreate(&stop);
+
+        // Time the BLAS tiled kernel
+        cudaEventRecord(start);
+        for (int run = 0; run < NUM_RUNS; run++) {
+            tiled_sq_mat_mul_gpu_kernel_only_blas(d_A_tiled_blas, d_B_tiled_blas, d_C_tiled_blas, N, alpha, beta);
+        }
+        cudaEventRecord(stop);
+        cudaEventSynchronize(stop);
+
+        float elapsed_ms_tiled_blas = 0.0f;
+        cudaEventElapsedTime(&elapsed_ms_tiled_blas, start, stop);
+        elapsed_ms_tiled_blas /= NUM_RUNS;
+
+        printf("BLAS tiled GPU execution time (N: %d): %.4f ms\n", N, elapsed_ms_tiled_blas);
+        fprintf(csv_file, "gemm_tiled_blas,%d,%.4f\n", N, elapsed_ms_tiled_blas);
+
+        cudaEventDestroy(start);
+        cudaEventDestroy(stop);
+
+        // Free BLAS tiled GPU memory
+        cudaFree(d_A_tiled_blas);
+        cudaFree(d_B_tiled_blas);
+        cudaFree(d_C_tiled_blas);
 
         // Speedup
         // printf("\n");
