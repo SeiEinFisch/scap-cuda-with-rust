@@ -5,6 +5,7 @@
 **/deps
 **/target
 **/vendor
-*.tar.gz"
+*.tar.gz
+*.tar
 /results/*.csv
 .devcontainer

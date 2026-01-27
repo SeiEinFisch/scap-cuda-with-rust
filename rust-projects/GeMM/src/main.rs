@@ -55,14 +55,16 @@ fn main() -> Result<(), Box<dyn Error>> {
     let stream = stream::Stream::new(stream::StreamFlags::NON_BLOCKING, None)?;
 
     // Create CSV file
-    let mut file = File::create("../../results/rust_gemm_results.csv")?;
+    let mut file = File::create("/workspace/results/rust_gemm_results.csv")?;
+    //for local use
+    //let mut file = File::create("../../results/rust_gemm_results.csv")?;
     writeln!(file, "Method,Size,Time_ms")?;
 
     run_cublas(&stream, &mut file)?;
     run_gemm_kernel(&stream, &module, &gemm_naive, "gemm_naive", &mut file)?;
     run_gemm_kernel(&stream, &module, &gemm_tiled, "gemm_tiled", &mut file)?;
 
-    println!("Results saved to gemm_results.csv");
+    println!("Results saved to rust_gemm_results.csv");
     Ok(())
 }
 

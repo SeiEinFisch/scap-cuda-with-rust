@@ -96,9 +96,13 @@ COPY --from=llvm-builder /opt/llvm-7 /opt/llvm-7
 RUN ln -s /opt/llvm-7/bin/llvm-config /usr/bin/llvm-config && \
     ln -s /opt/llvm-7/bin/llvm-config /usr/bin/llvm-config-7
 
-# Install rustup and nightly toolchain
-RUN curl -sSf -L https://sh.rustup.rs | bash -s -- -y --profile minimal
-ENV PATH="/root/.cargo/bin:${PATH}"
+# Install rustup and nightly toolchain to /opt instead of /root
+# ensures it persists when converting to Apptainer/Singularity (hopefully)
+ENV RUSTUP_HOME=/opt/rustup
+ENV CARGO_HOME=/opt/cargo
+ENV PATH="/opt/cargo/bin:${PATH}"
+
+RUN curl -sSf -L https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none --no-modify-path
 
 # Install the specific nightly toolchain with all components
 RUN rustup toolchain install nightly-2025-08-04 --component clippy,llvm-tools-preview,rust-src,rustc-dev,rustfmt,rust-analyzer
@@ -107,10 +111,7 @@ RUN rustup toolchain install nightly-2025-08-04 --component clippy,llvm-tools-pr
 RUN rustup default nightly-2025-08-04
 
 # Setup the workspace
-WORKDIR /data/rust-cuda
-
-# Copy the rust-toolchain.toml file
-COPY rust-projects/GeMM/rust-toolchain.toml ./rust-toolchain.toml
+WORKDIR /git_repo
 
 # Add nvvm to LD_LIBRARY_PATH.
 ENV LD_LIBRARY_PATH="/usr/local/cuda/nvvm/lib64:${LD_LIBRARY_PATH}"
@@ -120,3 +121,20 @@ ENV RUST_LOG=info
 # C++
 ENV CC=/usr/bin/gcc
 ENV CXX=/usr/bin/g++
+
+# Copy the Rust projects (WITHOUT vendor directory)
+COPY rust-projects/ /git_repo/rust-projects/
+
+# Build the Rust GeMM project
+WORKDIR /git_repo/rust-projects/GeMM
+
+# Build with internet access (no --offline flag)
+RUN cargo build --release
+
+# Install the binary to a standard location
+RUN mkdir -p /usr/local/bin && \
+    cp target/release/gemm /usr/local/bin/gemm && \
+    chmod +x /usr/local/bin/gemm
+
+# Set back to a neutral working directory
+WORKDIR /git_repo
