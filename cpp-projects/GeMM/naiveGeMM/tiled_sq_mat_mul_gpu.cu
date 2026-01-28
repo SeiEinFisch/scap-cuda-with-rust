@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <assert.h>
 
-#define TILE_WIDTH 16
+#define TILE_WIDTH 32
 
 #define CUDA_CHECK(err) {if (err != cudaSuccess){printf("%s in %s at line %d \n", cudaGetErrorString(err), __FILE__, __LINE__);exit(EXIT_FAILURE);}}
 

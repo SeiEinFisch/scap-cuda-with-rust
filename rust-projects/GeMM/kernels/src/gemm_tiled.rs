@@ -3,7 +3,7 @@ use cuda_std::address_space;
 use cuda_std::kernel;
 use cuda_std::thread;
 
-pub const TILE_SIZE: usize = 16;
+pub const TILE_SIZE: usize = 32;
 
 #[kernel]
 #[allow(improper_ctypes_definitions)]
