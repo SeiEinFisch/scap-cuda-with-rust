@@ -1,11 +1,11 @@
 CC = nvcc
 
-all: sq_mat_mul
+all: mat_mul
 
-sq_mat_mul: main.cu sq_mat_mul_cpu.c sq_mat_mul_gpu.cu unco_sq_mat_mul_gpu.cu tiled_sq_mat_mul_gpu.cu utils.c
-	@echo "Compiling Square Matrix Multiplication..."
-	$(CC) main.cu sq_mat_mul_cpu.c sq_mat_mul_gpu.cu unco_sq_mat_mul_gpu.cu tiled_sq_mat_mul_gpu.cu utils.c -o sq_mat_mul.out -lcublas
+mat_mul: main.cu sq_mat_mul_cpu.c sq_mat_mul_gpu.cu mat_mul_gpu.cu unco_sq_mat_mul_gpu.cu tiled_sq_mat_mul_gpu.cu tiled_mat_mul_gpu.cu utils.c
+	@echo "Compiling Matrix Multiplication..."
+	$(CC) main.cu sq_mat_mul_cpu.c sq_mat_mul_gpu.cu mat_mul_gpu.cu unco_sq_mat_mul_gpu.cu tiled_sq_mat_mul_gpu.cu tiled_mat_mul_gpu.cu utils.c -o mat_mul.out -lcublas
 
 clean: 
 	@echo "Removing object files..."
-	rm sq_mat_mul.out
+	rm mat_mul.out

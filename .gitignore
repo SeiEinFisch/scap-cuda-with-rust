@@ -7,5 +7,6 @@
 **/vendor
 *.tar.gz
 *.tar
+*.out
 /results/*.csv
 .devcontainer

@@ -2,7 +2,7 @@ use core::mem::MaybeUninit;
 use cuda_std::address_space;
 use cuda_std::kernel;
 use cuda_std::thread;
-
+use core::hint::black_box; //fixes register size issue
 pub const TILE_SIZE: usize = 32;
 
 #[kernel]
@@ -84,8 +84,10 @@ pub unsafe fn gemm_tiled(
         }
         thread::sync_threads();
 
-        // Perform the computation on the tile.
-        for i in 0..TILE_SIZE {
+    
+
+    // Perform the computation on the tile.
+        for i in 0..black_box(TILE_SIZE) {
             sum += unsafe {
                 TILE_A[ty * TILE_SIZE + i].assume_init() * TILE_B[i * TILE_SIZE + tx].assume_init()
             };

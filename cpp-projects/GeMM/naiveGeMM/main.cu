@@ -14,14 +14,12 @@ extern "C" {
     unsigned long long myCPUTimer();
 }
 
-void sq_mat_mul_gpu(float* A, float* B, float* C, int N);
-void sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N);
-void sq_mat_mul_gpu_kernel_only_blas(float* d_A, float* d_B, float* d_C, int N, float alpha, float beta);
+void mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N1, int N2, int N3);
+void mat_mul_gpu_kernel_only_blas(float* d_A, float* d_B, float* d_C, int N1, int N2, int N3, float alpha, float beta);
 void unco_sq_mat_mul_gpu(float* A, float* B, float* C, int N);
 void unco_sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N);
-void tiled_sq_mat_mul_gpu(float* A, float* B, float* C, int N);
-void tiled_sq_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N);
-void tiled_sq_mat_mul_gpu_kernel_only_blas(float* d_A, float* d_B, float* d_C, int N, float alpha, float beta);
+void tiled_mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N1, int N2, int N3);
+void tiled_mat_mul_gpu_kernel_only_blas(float* d_A, float* d_B, float* d_C, int N1, int N2, int N3, float alpha, float beta);
 
 int main(int argc, char const *argv[])
 {
@@ -40,12 +38,19 @@ int main(int argc, char const *argv[])
     fprintf(csv_file, "Method,Size,Time_ms\n");
 
     // Loop over different matrix sizes: 32x32, 64x64, ..., 8192x8192
+    // For arbitrary matrices: A is N1xN2, B is N2xN3, C is N1xN3
     srand(42); // Seed for reproducibility
     for (int N = 32; N <= 8192; N *= 2)
     {
-        // Generate NxN square matrices A and B
-        float* A = (float*)malloc((size_t)N * N * sizeof(float));
-        float* B = (float*)malloc((size_t)N * N * sizeof(float));
+        // For square matrices, N1=N2=N3=N
+        // Change these to different values for non-square matrices
+        int N1 = N;  // rows of A, rows of C
+        int N2 = N;  // cols of A, rows of B
+        int N3 = N;  // cols of B, cols of C
+
+        // Generate matrices A (N1xN2) and B (N2xN3)
+        float* A = (float*)malloc((size_t)N1 * N2 * sizeof(float));
+        float* B = (float*)malloc((size_t)N2 * N3 * sizeof(float));
         if (!A || !B) {
             fprintf(stderr, "malloc failed for N=%d\n", N);
             free(A);
@@ -53,12 +58,18 @@ int main(int argc, char const *argv[])
             return 1;
         }
 
-        for (int i = 0; i < N; i++)
+        for (int i = 0; i < N1; i++)
         {
-            for (int j = 0; j < N; j++)
+            for (int j = 0; j < N2; j++)
             {
-                A[i*N+j] = (float)(rand() % (MAX_NUM - MIN_NUM + 1) + MIN_NUM);
-                B[i*N+j] = (float)(rand() % (MAX_NUM - MIN_NUM + 1) + MIN_NUM);
+                A[i*N2+j] = (float)(rand() % (MAX_NUM - MIN_NUM + 1) + MIN_NUM);
+            }
+        }
+        for (int i = 0; i < N2; i++)
+        {
+            for (int j = 0; j < N3; j++)
+            {
+                B[i*N3+j] = (float)(rand() % (MAX_NUM - MIN_NUM + 1) + MIN_NUM);
             }
         }
 
@@ -69,8 +80,8 @@ int main(int argc, char const *argv[])
         // unsigned long long t2_cpu = myCPUTimer();
         // printf("CPU execution time (N: %d) : %llu microseconds \n", N, t2_cpu-t1_cpu);
 
-        // Coalesced Matrix multiplication on a GPU
-        float* C_gpu = (float*)malloc((size_t)N * N * sizeof(float));
+        // Matrix multiplication on a GPU
+        float* C_gpu = (float*)malloc((size_t)N1 * N3 * sizeof(float));
         if (!C_gpu) {
             fprintf(stderr, "malloc failed for C_gpu at N=%d\n", N);
             free(A);
@@ -82,13 +93,13 @@ int main(int argc, char const *argv[])
         float* d_A;
         float* d_B;
         float* d_C;
-        cudaMalloc((void**) &d_A, N*N*sizeof(float));
-        cudaMalloc((void**) &d_B, N*N*sizeof(float));
-        cudaMalloc((void**) &d_C, N*N*sizeof(float));
+        cudaMalloc((void**) &d_A, N1*N2*sizeof(float));
+        cudaMalloc((void**) &d_B, N2*N3*sizeof(float));
+        cudaMalloc((void**) &d_C, N1*N3*sizeof(float));
 
         // Copy data to GPU ONCE
-        cudaMemcpy(d_A, A, N*N*sizeof(float), cudaMemcpyHostToDevice);
-        cudaMemcpy(d_B, B, N*N*sizeof(float), cudaMemcpyHostToDevice);
+        cudaMemcpy(d_A, A, N1*N2*sizeof(float), cudaMemcpyHostToDevice);
+        cudaMemcpy(d_B, B, N2*N3*sizeof(float), cudaMemcpyHostToDevice);
 
         // BLAS coefficients
         float alpha = 1.0f, beta = 0.0f;
@@ -100,14 +111,14 @@ int main(int argc, char const *argv[])
 
         // Warm up
         for (int run = 0; run < 2; run++) {
-            sq_mat_mul_gpu_kernel_only(d_A, d_B, d_C, N);
+            mat_mul_gpu_kernel_only(d_A, d_B, d_C, N1, N2, N3);
         }
         cudaDeviceSynchronize();
 
         // Time the kernel execution ONLY
         cudaEventRecord(start);
         for (int run = 0; run < NUM_RUNS; run++) {
-            sq_mat_mul_gpu_kernel_only(d_A, d_B, d_C, N);
+            mat_mul_gpu_kernel_only(d_A, d_B, d_C, N1, N2, N3);
         }
         cudaEventRecord(stop);
         cudaEventSynchronize(stop);
@@ -116,20 +127,20 @@ int main(int argc, char const *argv[])
         cudaEventElapsedTime(&elapsed_ms, start, stop);
         elapsed_ms /= NUM_RUNS;
 
-        printf("Coalesced GPU execution time (N: %d): %.4f ms\n", N, elapsed_ms);
+        printf("GeMM GPU execution time (N1: %d, N2: %d, N3: %d): %.4f ms\n", N1, N2, N3, elapsed_ms);
         fprintf(csv_file, "gemm_naive,%d,%.4f\n", N, elapsed_ms);
 
         cudaEventDestroy(start);
         cudaEventDestroy(stop);
 
         // Copy results back (for verification if needed)
-        cudaMemcpy(C_gpu, d_C, N*N*sizeof(float), cudaMemcpyDeviceToHost);
+        cudaMemcpy(C_gpu, d_C, N1*N3*sizeof(float), cudaMemcpyDeviceToHost);
 
         // ===== BLAS-style naive benchmark =====
         // Reuse the same GPU memory
         // Warm up
         for (int run = 0; run < 2; run++) {
-            sq_mat_mul_gpu_kernel_only_blas(d_A, d_B, d_C, N, alpha, beta);
+            mat_mul_gpu_kernel_only_blas(d_A, d_B, d_C, N1, N2, N3, alpha, beta);
         }
         cudaDeviceSynchronize();
 
@@ -140,7 +151,7 @@ int main(int argc, char const *argv[])
         // Time the BLAS kernel execution
         cudaEventRecord(start);
         for (int run = 0; run < NUM_RUNS; run++) {
-            sq_mat_mul_gpu_kernel_only_blas(d_A, d_B, d_C, N, alpha, beta);
+            mat_mul_gpu_kernel_only_blas(d_A, d_B, d_C, N1, N2, N3, alpha, beta);
         }
         cudaEventRecord(stop);
         cudaEventSynchronize(stop);
@@ -268,17 +279,17 @@ int main(int argc, char const *argv[])
         float* d_A_tiled;
         float* d_B_tiled;
         float* d_C_tiled;
-        cudaMalloc((void**) &d_A_tiled, N*N*sizeof(float));
-        cudaMalloc((void**) &d_B_tiled, N*N*sizeof(float));
-        cudaMalloc((void**) &d_C_tiled, N*N*sizeof(float));
+        cudaMalloc((void**) &d_A_tiled, N1*N2*sizeof(float));
+        cudaMalloc((void**) &d_B_tiled, N2*N3*sizeof(float));
+        cudaMalloc((void**) &d_C_tiled, N1*N3*sizeof(float));
 
         // Copy data to GPU
-        cudaMemcpy(d_A_tiled, A, N*N*sizeof(float), cudaMemcpyHostToDevice);
-        cudaMemcpy(d_B_tiled, B, N*N*sizeof(float), cudaMemcpyHostToDevice);
+        cudaMemcpy(d_A_tiled, A, N1*N2*sizeof(float), cudaMemcpyHostToDevice);
+        cudaMemcpy(d_B_tiled, B, N2*N3*sizeof(float), cudaMemcpyHostToDevice);
 
         // Warm up
         for (int run = 0; run < 2; run++) {
-            tiled_sq_mat_mul_gpu_kernel_only(d_A_tiled, d_B_tiled, d_C_tiled, N);
+            tiled_mat_mul_gpu_kernel_only(d_A_tiled, d_B_tiled, d_C_tiled, N1, N2, N3);
         }
         cudaDeviceSynchronize();
 
@@ -288,7 +299,7 @@ int main(int argc, char const *argv[])
 
         cudaEventRecord(start);
         for (int run = 0; run < NUM_RUNS; run++) {
-            tiled_sq_mat_mul_gpu_kernel_only(d_A_tiled, d_B_tiled, d_C_tiled, N);
+            tiled_mat_mul_gpu_kernel_only(d_A_tiled, d_B_tiled, d_C_tiled, N1, N2, N3);
         }
         cudaEventRecord(stop);
         cudaEventSynchronize(stop);
@@ -297,7 +308,7 @@ int main(int argc, char const *argv[])
         cudaEventElapsedTime(&elapsed_ms_tiled, start, stop);
         elapsed_ms_tiled /= NUM_RUNS;
 
-        printf("Tiled GPU execution time (N: %d): %.4f ms\n", N, elapsed_ms_tiled);
+        printf("Tiled GPU execution time (N1: %d, N2: %d, N3: %d): %.4f ms\n", N1, N2, N3, elapsed_ms_tiled);
         fprintf(csv_file, "gemm_tiled,%d,%.4f\n", N, elapsed_ms_tiled);
 
         cudaEventDestroy(start);
@@ -305,17 +316,17 @@ int main(int argc, char const *argv[])
 
         // Verify correctness for smaller matrices
         if (N < 1024) {
-            float* C_tiled = (float*)malloc((size_t)N * N * sizeof(float));
-            cudaMemcpy(C_tiled, d_C_tiled, N*N*sizeof(float), cudaMemcpyDeviceToHost);
+            float* C_tiled = (float*)malloc((size_t)N1 * N3 * sizeof(float));
+            cudaMemcpy(C_tiled, d_C_tiled, N1*N3*sizeof(float), cudaMemcpyDeviceToHost);
             
-            printf("Verifying tiled kernel correctness (N: %d)... ", N);
+            printf("Verifying tiled kernel correctness (N1: %d, N2: %d, N3: %d)... ", N1, N2, N3);
             bool correct = true;
-            for (int i = 0; i < N && correct; i++) {
-                for (int j = 0; j < N && correct; j++) {
-                    float diff = fabs(C_gpu[i*N+j] - C_tiled[i*N+j]);
+            for (int i = 0; i < N1 && correct; i++) {
+                for (int j = 0; j < N3 && correct; j++) {
+                    float diff = fabs(C_gpu[i*N3+j] - C_tiled[i*N3+j]);
                     if (diff > 0.001f) {
                         printf("FAILED at [%d,%d]: naive=%.6f, tiled=%.6f, diff=%.6f\n", 
-                               i, j, C_gpu[i*N+j], C_tiled[i*N+j], diff);
+                               i, j, C_gpu[i*N3+j], C_tiled[i*N3+j], diff);
                         correct = false;
                     }
                 }
@@ -336,17 +347,17 @@ int main(int argc, char const *argv[])
         float* d_A_tiled_blas;
         float* d_B_tiled_blas;
         float* d_C_tiled_blas;
-        cudaMalloc((void**) &d_A_tiled_blas, N*N*sizeof(float));
-        cudaMalloc((void**) &d_B_tiled_blas, N*N*sizeof(float));
-        cudaMalloc((void**) &d_C_tiled_blas, N*N*sizeof(float));
+        cudaMalloc((void**) &d_A_tiled_blas, N1*N2*sizeof(float));
+        cudaMalloc((void**) &d_B_tiled_blas, N2*N3*sizeof(float));
+        cudaMalloc((void**) &d_C_tiled_blas, N1*N3*sizeof(float));
 
         // Copy data to GPU
-        cudaMemcpy(d_A_tiled_blas, A, N*N*sizeof(float), cudaMemcpyHostToDevice);
-        cudaMemcpy(d_B_tiled_blas, B, N*N*sizeof(float), cudaMemcpyHostToDevice);
+        cudaMemcpy(d_A_tiled_blas, A, N1*N2*sizeof(float), cudaMemcpyHostToDevice);
+        cudaMemcpy(d_B_tiled_blas, B, N2*N3*sizeof(float), cudaMemcpyHostToDevice);
 
         // Warm up
         for (int run = 0; run < 2; run++) {
-            tiled_sq_mat_mul_gpu_kernel_only_blas(d_A_tiled_blas, d_B_tiled_blas, d_C_tiled_blas, N, alpha, beta);
+            tiled_mat_mul_gpu_kernel_only_blas(d_A_tiled_blas, d_B_tiled_blas, d_C_tiled_blas, N1, N2, N3, alpha, beta);
         }
         cudaDeviceSynchronize();
 
@@ -357,7 +368,7 @@ int main(int argc, char const *argv[])
         // Time the BLAS tiled kernel
         cudaEventRecord(start);
         for (int run = 0; run < NUM_RUNS; run++) {
-            tiled_sq_mat_mul_gpu_kernel_only_blas(d_A_tiled_blas, d_B_tiled_blas, d_C_tiled_blas, N, alpha, beta);
+            tiled_mat_mul_gpu_kernel_only_blas(d_A_tiled_blas, d_B_tiled_blas, d_C_tiled_blas, N1, N2, N3, alpha, beta);
         }
         cudaEventRecord(stop);
         cudaEventSynchronize(stop);
@@ -366,7 +377,7 @@ int main(int argc, char const *argv[])
         cudaEventElapsedTime(&elapsed_ms_tiled_blas, start, stop);
         elapsed_ms_tiled_blas /= NUM_RUNS;
 
-        printf("BLAS tiled GPU execution time (N: %d): %.4f ms\n", N, elapsed_ms_tiled_blas);
+        printf("BLAS tiled GPU execution time (N1: %d, N2: %d, N3: %d): %.4f ms\n", N1, N2, N3, elapsed_ms_tiled_blas);
         fprintf(csv_file, "gemm_tiled_blas,%d,%.4f\n", N, elapsed_ms_tiled_blas);
 
         cudaEventDestroy(start);
