@@ -14,6 +14,17 @@ extern "C" {
     unsigned long long myCPUTimer();
 }
 
+size_t get_gpu_memory_usage() {
+    size_t free_byte;
+    size_t total_byte;
+    cudaError_t cuda_status = cudaMemGetInfo(&free_byte, &total_byte);
+    if (cudaSuccess != cuda_status){
+        printf("Error: cudaMemGetInfo fails, %s \n", cudaGetErrorString(cuda_status));
+        return 0;
+    }
+    return total_byte - free_byte;
+}
+
 void mat_mul_gpu_kernel_only(float* d_A, float* d_B, float* d_C, int N1, int N2, int N3);
 void mat_mul_gpu_kernel_only_blas(float* d_A, float* d_B, float* d_C, int N1, int N2, int N3, float alpha, float beta);
 void unco_sq_mat_mul_gpu(float* A, float* B, float* C, int N);
@@ -35,7 +46,7 @@ int main(int argc, char const *argv[])
         fprintf(stderr, "Failed to open gemm_results.csv for writing\n");
         return 1;
     }
-    fprintf(csv_file, "Method,Size,Time_ms\n");
+    fprintf(csv_file, "Method,Size,Time_ms,Memory_KB\n");
 
     // Loop over different matrix sizes: 32x32, 64x64, ..., 8192x8192
     // For arbitrary matrices: A is N1xN2, B is N2xN3, C is N1xN3
@@ -81,7 +92,6 @@ int main(int argc, char const *argv[])
         // printf("CPU execution time (N: %d) : %llu microseconds \n", N, t2_cpu-t1_cpu);
 
         // Matrix multiplication on a GPU
-        /*
         float* C_gpu = (float*)malloc((size_t)N1 * N3 * sizeof(float));
         if (!C_gpu) {
             fprintf(stderr, "malloc failed for C_gpu at N=%d\n", N);
@@ -110,6 +120,8 @@ int main(int argc, char const *argv[])
         cudaEventCreate(&start);
         cudaEventCreate(&stop);
 
+        // Standard Naive Kernel
+        /*
         // Warm up
         for (int run = 0; run < 2; run++) {
             mat_mul_gpu_kernel_only(d_A, d_B, d_C, N1, N2, N3);
@@ -131,15 +143,15 @@ int main(int argc, char const *argv[])
         printf("GeMM GPU execution time (N1: %d, N2: %d, N3: %d): %.4f ms\n", N1, N2, N3, elapsed_ms);
         fprintf(csv_file, "gemm_naive,%d,%.4f\n", N, elapsed_ms);
 
-        cudaEventDestroy(start);
-        cudaEventDestroy(stop);
-
+        
+        
         // Copy results back (for verification if needed)
         cudaMemcpy(C_gpu, d_C, N1*N3*sizeof(float), cudaMemcpyDeviceToHost);
         */
-
         // ===== BLAS-style naive benchmark =====
         // Reuse the same GPU memory
+        cudaEventDestroy(start);
+        cudaEventDestroy(stop);
         // Warm up
         for (int run = 0; run < 2; run++) {
             mat_mul_gpu_kernel_only_blas(d_A, d_B, d_C, N1, N2, N3, alpha, beta);
@@ -162,8 +174,9 @@ int main(int argc, char const *argv[])
         cudaEventElapsedTime(&elapsed_ms_blas, start, stop);
         elapsed_ms_blas /= NUM_RUNS;
 
+        size_t mem_used_blas = get_gpu_memory_usage();
         printf("BLAS naive GPU execution time (N: %d): %.4f ms\n", N, elapsed_ms_blas);
-        fprintf(csv_file, "gemm_naive_blas,%d,%.4f\n", N, elapsed_ms_blas);
+        fprintf(csv_file, "gemm_naive_blas,%d,%.4f,%zu\n", N, elapsed_ms_blas, mem_used_blas / 1024);
 
         cudaEventDestroy(start);
         cudaEventDestroy(stop);
@@ -222,8 +235,9 @@ int main(int argc, char const *argv[])
         cudaEventElapsedTime(&elapsed_ms_cublas, start, stop);
         elapsed_ms_cublas /= NUM_RUNS;
 
+        size_t mem_used_cublas = get_gpu_memory_usage();
         printf("cuBLAS execution time (N: %d): %.4f ms\n", N, elapsed_ms_cublas);
-        fprintf(csv_file, "cuBLAS,%d,%.4f\n", N, elapsed_ms_cublas);
+        fprintf(csv_file, "cuBLAS,%d,%.4f,%zu\n", N, elapsed_ms_cublas, mem_used_cublas / 1024);
 
         cudaEventDestroy(start);
         cudaEventDestroy(stop);
@@ -381,8 +395,9 @@ int main(int argc, char const *argv[])
         cudaEventElapsedTime(&elapsed_ms_tiled_blas, start, stop);
         elapsed_ms_tiled_blas /= NUM_RUNS;
 
+        size_t mem_used_tiled_blas = get_gpu_memory_usage();
         printf("BLAS tiled GPU execution time (N1: %d, N2: %d, N3: %d): %.4f ms\n", N1, N2, N3, elapsed_ms_tiled_blas);
-        fprintf(csv_file, "gemm_tiled_blas,%d,%.4f\n", N, elapsed_ms_tiled_blas);
+        fprintf(csv_file, "gemm_tiled_blas,%d,%.4f,%zu\n", N, elapsed_ms_tiled_blas, mem_used_tiled_blas / 1024);
 
         cudaEventDestroy(start);
         cudaEventDestroy(stop);

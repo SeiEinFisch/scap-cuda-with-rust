@@ -40,6 +40,11 @@ type GemmFn = dyn Fn(
     f32,
 ) -> Result<(), Box<dyn Error>>;
 
+fn get_gpu_memory_usage() -> Result<usize, Box<dyn Error>> {
+    let (free, total) = cust::memory::mem_get_info()?;
+    Ok(total - free)
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     #[cfg(debug_assertions)]
     {
@@ -63,7 +68,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     //let mut file = File::create("/workspace/results/rust_gemm_results.csv")?;
     //for local use
     let mut file = File::create("../../results/rust_gemm_results.csv")?;
-    writeln!(file, "Method,Size,Time_ms")?;
+    writeln!(file, "Method,Size,Time_ms,Memory_KB")?;
 
     run_cublas(&stream, &mut file)?;
     run_gemm_kernel(&stream, &module, &gemm_naive, "gemm_naive", &mut file)?;
@@ -184,8 +189,10 @@ fn run_cublas(stream: &stream::Stream, file: &mut File) -> Result<(), Box<dyn Er
         let mut mat_c_actual = Array::<f32, _>::zeros((sz, sz));
         mat_c_gpu.copy_to(&mut mat_c_actual.as_slice_mut().unwrap())?;
         let duration = end.elapsed_time_f32(&beg)? / (NUM_RUNS as f32);
+        
+        let mem_used = get_gpu_memory_usage()?;
         println!("cuBLAS {sz}x{sz}: {duration:.4}ms");
-        writeln!(file, "cuBLAS,{sz},{duration:.4}")?;
+        writeln!(file, "cuBLAS,{sz},{duration:.4},{}", mem_used / 1024)?;
         // check for correctness
         if sz < 1024 {
             assert_gemm_eq(&mat_a, &mat_b, &mat_c, alpha, beta, &mat_c_actual);
@@ -295,8 +302,10 @@ fn run_gemm_kernel(
         let mut mat_c_actual = Array::<f32, _>::zeros((sz, sz));
         mat_c_gpu.copy_to(&mut mat_c_actual.as_slice_mut().unwrap())?;
         let duration = end.elapsed_time_f32(&beg)? / (NUM_RUNS as f32);
+        
+        let mem_used = get_gpu_memory_usage()?;
         println!("{kernel_name} {sz}x{sz}: {duration:.4}ms");
-        writeln!(file, "{kernel_name},{sz},{duration:.4}")?;
+        writeln!(file, "{kernel_name},{sz},{duration:.4},{}", mem_used / 1024)?;
         if sz < 1024 {
             assert_gemm_eq(&mat_a, &mat_b, &mat_c, alpha, beta, &mat_c_actual);
         }
