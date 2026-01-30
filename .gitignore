@@ -8,5 +8,7 @@
 *.tar.gz
 *.tar
 *.out
+**/ptx_analysis
+*.ptx
 /results/*.csv
 .devcontainer

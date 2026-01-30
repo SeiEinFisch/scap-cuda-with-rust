@@ -81,6 +81,7 @@ int main(int argc, char const *argv[])
         // printf("CPU execution time (N: %d) : %llu microseconds \n", N, t2_cpu-t1_cpu);
 
         // Matrix multiplication on a GPU
+        /*
         float* C_gpu = (float*)malloc((size_t)N1 * N3 * sizeof(float));
         if (!C_gpu) {
             fprintf(stderr, "malloc failed for C_gpu at N=%d\n", N);
@@ -135,6 +136,7 @@ int main(int argc, char const *argv[])
 
         // Copy results back (for verification if needed)
         cudaMemcpy(C_gpu, d_C, N1*N3*sizeof(float), cudaMemcpyDeviceToHost);
+        */
 
         // ===== BLAS-style naive benchmark =====
         // Reuse the same GPU memory
@@ -232,6 +234,7 @@ int main(int argc, char const *argv[])
         cudaFree(d_C_cublas);
 
         // ===== Uncoalesced Matrix multiplication on a GPU =====
+        /*
         float* d_A_unco;
         float* d_B_unco;
         float* d_C_unco;
@@ -274,8 +277,9 @@ int main(int argc, char const *argv[])
         cudaFree(d_A_unco);
         cudaFree(d_B_unco);
         cudaFree(d_C_unco);
-
+        */
         // ===== Tiled Matrix multiplication on a GPU =====
+        /*
         float* d_A_tiled;
         float* d_B_tiled;
         float* d_C_tiled;
@@ -341,7 +345,7 @@ int main(int argc, char const *argv[])
         cudaFree(d_A_tiled);
         cudaFree(d_B_tiled);
         cudaFree(d_C_tiled);
-
+        */
         // ===== BLAS-style tiled benchmark =====
         // Allocate GPU memory for BLAS-style tiled
         float* d_A_tiled_blas;
