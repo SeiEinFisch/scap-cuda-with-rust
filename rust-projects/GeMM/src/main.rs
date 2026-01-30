@@ -65,9 +65,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     // Create CSV file
     // for HPC use
-    //let mut file = File::create("/workspace/results/rust_gemm_results.csv")?;
+    let mut file = File::create("/workspace/results/rust_gemm_results.csv")?;
     //for local use
-    let mut file = File::create("../../results/rust_gemm_results.csv")?;
+    //let mut file = File::create("../../results/rust_gemm_results.csv")?;
     writeln!(file, "Method,Size,Time_ms,Memory_KB")?;
 
     run_cublas(&stream, &mut file)?;
