@@ -66,20 +66,20 @@ pub unsafe fn gemm_tiled_16(
         // Collaborative loading of tiles into shared memory.
         if row < m && (kk + tx) < k {
             unsafe {
-                TILE_A[ty * TILE_SIZE + tx].write(mat_a[row * k + (kk + tx)]);
+                TILE_A.get_unchecked_mut(ty * TILE_SIZE + tx).write(*mat_a.get_unchecked(row * k + (kk + tx)));
             }
         } else {
             unsafe {
-                TILE_A[ty * TILE_SIZE + tx].write(0.0f32);
+                TILE_A.get_unchecked_mut(ty * TILE_SIZE + tx).write(0.0f32);
             }
         }
         if col < n && (kk + ty) < k {
             unsafe {
-                TILE_B[ty * TILE_SIZE + tx].write(mat_b[(kk + ty) * n + col]);
+                TILE_B.get_unchecked_mut(ty * TILE_SIZE + tx).write(*mat_b.get_unchecked((kk + ty) * n + col));
             }
         } else {
             unsafe {
-                TILE_B[ty * TILE_SIZE + tx].write(0.0f32);
+                TILE_B.get_unchecked_mut(ty * TILE_SIZE + tx).write(0.0f32);
             }
         }
         thread::sync_threads();
@@ -87,7 +87,7 @@ pub unsafe fn gemm_tiled_16(
         // Perform the computation on the tile.
         for i in 0..TILE_SIZE {
             sum += unsafe {
-                TILE_A[ty * TILE_SIZE + i].assume_init() * TILE_B[i * TILE_SIZE + tx].assume_init()
+                TILE_A.get_unchecked(ty * TILE_SIZE + i).assume_init() * TILE_B.get_unchecked(i * TILE_SIZE + tx).assume_init()
             };
         }
         thread::sync_threads();
