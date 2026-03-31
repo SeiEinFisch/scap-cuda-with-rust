@@ -126,7 +126,7 @@ ENV CXX=/usr/bin/g++
 COPY rust-projects/ /git_repo/rust-projects/
 
 # Build the Rust GeMM project
-WORKDIR /git_repo/rust-projects/GeMM
+WORKDIR /git_repo/rust-projects/GEMM
 
 # Build with internet access (no --offline flag)
 RUN cargo build --release

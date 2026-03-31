@@ -4,9 +4,7 @@ This project was done as part of the "Scalable Computing Systems and Application
 
 We will be using a GPU programming framework that is still in early development called [Rust-CUDA](https://github.com/Rust-GPU/Rust-CUDA). This framework allows us to execute CUDA kernel code in Rust and compiles that to PTX code as well as the use of existing CUDA libraries.
 
-## more on CUDA in Rust
-
-TODO
+It is recommended to use the Dockerfile for the environment to execute the applications in this repository as the applications require strict versions of the packages.
 
 ## Rust implementations
 
@@ -14,7 +12,7 @@ Below you find the Rust implementations of algorithms. In the next section you w
 
 ### General Matrix Multiplication (GEMM)
 
-Found in the folder "GeMM" is a project that implements multiple GEMM algorithms and benchmarks them against NVIDIA's cuBLAS library.
+Found in the folder "GEMM" is a project that implements multiple GEMM algorithms and benchmarks them against NVIDIA's cuBLAS library.
 
 **Implementations**
 
@@ -23,56 +21,85 @@ Found in the folder "GeMM" is a project that implements multiple GEMM algorithms
 - cuBLAS: NVIDIA's optimized library
 
 
-### Results of GEMM 
-(Will be updated on improvement)
 
+### Vector Addition (VecAdd)
 
-| Matrix Size | cuBLAS (ms) | gemm_naive (ms) | gemm_tiled (ms) |
-| ----------- | ----------: | --------------: | --------------: |
-| 32×32        | 0.0532 | 0.0654 | 0.0504 |
-| 64×64        | 0.0491 | 0.0623 | 0.0630 |
-| 128×128      | 0.0997 | 0.0917 | 0.0663 |
-| 256×256      | 0.0550 | 0.1915 | 0.0923 |
-| 512×512      | 0.0787 | 0.6255 | 0.3225 |
-| 1024×1024    | 0.2443 | 5.9954 | 2.6239 |
-| 2048×2048    | 1.5254 | 46.4269 | 22.9055 |
-| 4096×4096    | 11.6251 | 374.4440 | 190.7593 |
-| 8192×8192    | 70.6638 | 2938.9790 | 1538.7810 |
+Found in `rust-projects/VecAdd/` is a simple Rust-CUDA vector addition implementation. It adds two float arrays element-wise on the GPU and prints the result. It was mainly used for testing initial usability of the project.
 
 ## C++/CUDA implementations
 
-TODO
+### General Matrix Multiplication (GEMM)
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Found in `cpp-projects/GEMM/naiveGeMM/` is a C++/CUDA project implementing multiple GEMM algorithms benchmarked against cuBLAS.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+**Implementations**
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+- Naive GEMM: Each thread computes one output element
+- Uncoalesced GEMM: Naive GEMM with non-coalesced memory access pattern
+- Tiled GEMM: Uses shared memory tiling for better performance
+- cuBLAS: NVIDIA's optimized library
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### Vector Addition (VecAdd)
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Found in `cpp-projects/VecAdd/` is a simple CUDA vector addition implementation. It was mainly used for testing initial usability of the project.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+---
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## Running the projects
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+### Using Docker (recommended)
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+The project includes a `Dockerfile` that sets up the full environment including CUDA 12.8, LLVM 7, and the required Rust nightly toolchain. This is the easiest way to build and run the Rust-CUDA projects.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```shell
+docker build -f ./Dockerfile -t rust-cpp-cuda-ubuntu24 .
+```
 
-## License
-For open source projects, say how it is licensed.
+```shell
+docker run --rm --runtime=nvidia --gpus all -it -v "${PWD}:/git_repo" rust-cpp-cuda-ubuntu24
+```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### Running the Rust projects manually
+
+Requires: CUDA toolkit, LLVM 7, Rust nightly (`nightly-2025-08-04`)
+
+```bash
+cd rust-projects/GEMM
+cargo build --release
+cargo run --release
+```
+
+### Running the C++/CUDA projects manually
+
+Requires: CUDA toolkit with `nvcc` and cuBLAS
+
+**GEMM**
+
+```bash
+cd cpp-projects/GEMM/naiveGeMM
+make
+./mat_mul.out
+```
+
+Results are written to `results/cpp_naive_gemm_results.csv`.
+
+To clean the build:
+
+```bash
+make clean
+```
+
+To generate PTX from the C++ kernels:
+
+```bash
+make ptx
+```
+
+**VecAdd**
+
+```bash
+cd cpp-projects/VecAdd
+nvcc src/vecadd.cu -o target/vecadd
+./target/vecadd
+```
+

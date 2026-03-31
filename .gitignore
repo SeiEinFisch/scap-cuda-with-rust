@@ -12,3 +12,4 @@
 *.ptx
 /results/*.csv
 .devcontainer
+profile_output.txt
