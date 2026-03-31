@@ -17,6 +17,7 @@ It is recommended to use the Dockerfile for the environment to execute the appli
 - [C++/CUDA implementations](#ccuda-implementations)
   - [General Matrix Multiplication (GEMM)](#general-matrix-multiplication-gemm-1)
   - [Vector Addition (VecAdd)](#vector-addition-vecadd-1)
+- [Results](#results)
 - [Running the projects](#running-the-projects)
   - [Using Docker (recommended)](#using-docker-recommended)
   - [Running the Rust projects manually](#running-the-rust-projects-manually)
@@ -88,7 +89,20 @@ Found in `cpp-projects/GEMM/` is a C++/CUDA project implementing multiple GEMM a
 
 ### Vector Addition (VecAdd)
 
-Found in `cpp-projects/VecAdd/` is a simple CUDA vector addition implementation. It was mainly used for testing initial usability of the project.
+Found in `cpp-projects/VecAdd/` is a simple CUDA vector addition implementation. It was mainly used for testing initial usability of the project. 
+
+---
+
+## Results
+
+Benchmarks were run on an NVIDIA A100 GPU on the SCC. The chart below compares execution time between all implementations:
+
+- The optimization strategies reached a 1.7x speedup over the basic Naive GEMM approach
+- Tiled Rust is not able to reach the speedup of the C++ implementation
+- cuBLAS still vastly outperforms our custom implementations
+
+![Performance Overview](assets/Performance_overview.png)
+More results can be found in the [`assets/`](assets/) directory.
 
 ---
 
