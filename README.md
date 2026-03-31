@@ -41,17 +41,31 @@ scap-cuda-with-rust/
 │   └── VecAdd/
 │       └── src/vecadd.cu
 │
-└── rust-projects/
-    ├── GEMM/                          # Rust/CUDA GEMM implementations
-    │   ├── Cargo.toml
-    │   ├── build.rs
-    │   ├── src/main.rs                # Host code & benchmarking
-    │   └── kernels/src/
-    │       ├── gemm_naive.rs          # Naive GEMM kernel
-    │       └── gemm_tiled.rs          # Tiled GEMM kernel
-    └── VecAdd/
-        ├── Cargo.toml
-        └── src/main.rs
+├── rust-projects/
+│   ├── GEMM/                          # Rust/CUDA GEMM implementations
+│   │   ├── Cargo.toml
+│   │   ├── build.rs
+│   │   ├── src/main.rs                # Host code & benchmarking
+│   │   └── kernels/src/
+│   │       ├── gemm_naive.rs          # Naive GEMM kernel
+│   │       └── gemm_tiled.rs          # Tiled GEMM kernel
+│   └── VecAdd/
+│       ├── Cargo.toml
+│       └── src/main.rs
+│
+├── report_res/                        # Resources used for the report and presentation
+│   ├── plots.ipynb                    # Jupyter notebook for plotting
+│   ├── data/                          # HPC benchmark CSVs
+│   │   ├── hpc_cpp_naive_gemm_results_*.csv
+│   │   └── hpc_rust_gemm_results_*.csv
+│   └── figures/                       # Generated figures
+│       ├── Performance_overview.png
+│       ├── Tiled_speedup.png
+│       └── naive_comparison.png
+│
+└── ptx_analysis/                      # Compiled PTX assembly for analysis
+    ├── cpp_kernels.ptx
+    └── rust_kernels.ptx
 ```
 
 ## Rust implementations
@@ -102,7 +116,7 @@ Benchmarks were run on an NVIDIA A100 GPU on the SCC. The chart below compares e
 - cuBLAS still vastly outperforms our custom implementations
 
 ![Performance Overview](assets/Performance_overview.png)
-More results can be found in the [`assets/`](assets/) directory.
+More results can be found in the [`report_res/`](report_res/) directory.
 
 ---
 
