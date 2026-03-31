@@ -30,7 +30,7 @@ Found in `rust-projects/VecAdd/` is a simple Rust-CUDA vector addition implement
 
 ### General Matrix Multiplication (GEMM)
 
-Found in `cpp-projects/GEMM/naiveGeMM/` is a C++/CUDA project implementing multiple GEMM algorithms benchmarked against cuBLAS.
+Found in `cpp-projects/GEMM/` is a C++/CUDA project implementing multiple GEMM algorithms benchmarked against cuBLAS.
 
 **Implementations**
 
@@ -76,7 +76,7 @@ Requires: CUDA toolkit with `nvcc` and cuBLAS
 **GEMM**
 
 ```bash
-cd cpp-projects/GEMM/naiveGeMM
+cd cpp-projects/GEMM
 make
 ./mat_mul.out
 ```
@@ -95,11 +95,4 @@ To generate PTX from the C++ kernels:
 make ptx
 ```
 
-**VecAdd**
-
-```bash
-cd cpp-projects/VecAdd
-nvcc src/vecadd.cu -o target/vecadd
-./target/vecadd
-```
 
