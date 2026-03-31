@@ -115,7 +115,7 @@ Benchmarks were run on an NVIDIA A100 GPU on the SCC. The chart below compares e
 - Tiled Rust is not able to reach the speedup of the C++ implementation
 - cuBLAS still vastly outperforms our custom implementations
 
-![Performance Overview](assets/Performance_overview.png)
+![Performance Overview](report_res/figures/Performance_overview.png)
 More results can be found in the [`report_res/`](report_res/) directory.
 
 ---
