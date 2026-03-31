@@ -41,7 +41,7 @@ int main(int argc, char const *argv[])
     cublasCreate(&handle);
 
     // Open CSV file for results
-    FILE* csv_file = fopen("../../../results/cpp_naive_gemm_results.csv", "w");
+    FILE* csv_file = fopen("../../results/cpp_naive_gemm_results.csv", "w");
     if (!csv_file) {
         fprintf(stderr, "Failed to open gemm_results.csv for writing\n");
         return 1;
@@ -248,6 +248,8 @@ int main(int argc, char const *argv[])
         cudaFree(d_C_cublas);
 
         // ===== Uncoalesced Matrix multiplication on a GPU =====
+        //Currently not in use, since the kernel is very slow and we want to focus on the optimized versions. 
+        // Can be re-enabled for smaller sizes if desired.
         /*
         float* d_A_unco;
         float* d_B_unco;
@@ -407,7 +409,7 @@ int main(int argc, char const *argv[])
         cudaFree(d_B_tiled_blas);
         cudaFree(d_C_tiled_blas);
 
-        // Speedup
+        // Speedup calculations (currently commented out since CPU times are not being measured)
         // printf("\n");
         // printf("Speed-up using Coalesced GPU against CPU (N: %d): %.3f x  \n",
         //        N, (double)(t2_cpu-t1_cpu)/(t2_gpu-t1_gpu));
